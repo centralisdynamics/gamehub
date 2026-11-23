@@ -1,0 +1,36 @@
+{
+  "name": "SKYSTRIKE \u2014 Jet Fighter Arcade",
+  "short_name": "SKYSTRIKE",
+  "description": "Arcade jet fighter with motion flight controls",
+  "id": "/skystrike/",
+  "start_url": "/skystrike/",
+  "scope": "/skystrike/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "theme_color": "#020911",
+  "background_color": "#020911",
+  "icons": [
+    {
+      "src": "/skystrike/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/skystrike/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/skystrike/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ]
+}

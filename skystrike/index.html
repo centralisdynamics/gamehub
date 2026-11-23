@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no" />
+<meta name="theme-color" content="#020911" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="/skystrike/manifest.webmanifest" />
+<link rel="icon" href="/skystrike/icon-192.png" type="image/png" />
+<title>SKYSTRIKE — Jet Fighter Arcade</title>
+</head>
+<body>
+<div id="app">
+  <div id="scene"></div>
+  <div id="vignette"></div>
+  <div id="hud">
+    <header id="topbar">
+      <div class="brand"><b>SKYSTRIKE</b><span>ARCADE FLIGHT / V0.1.5</span></div>
+      <div class="topstats"><span id="score">SCORE 000000</span><span id="kills">KILLS 00</span><span id="health">HULL 100%</span></div>
+      <button id="pause" class="glass small">Ⅱ</button>
+    </header>
+    <div id="flight-data"><div id="speedRead">SPD 000</div><div id="altRead">ALT 0000</div><div id="headingRead">HDG 000</div></div>
+    <div id="horizon"><div class="horizon-line"></div><div class="pitch p1">+10</div><div class="pitch p2">−10</div></div>
+    <div id="reticle"><div class="ret-circle"></div><div class="ret-l"></div><div class="ret-r"></div><div class="ret-t"></div><div class="ret-b"></div><div class="ret-dot"></div></div>
+    <div id="lock-status">NO TARGET</div>
+    <div id="target-markers"></div>
+    <div id="warning"></div>
+    <div id="cockpit-overlay" aria-hidden="true"><div class="canopy-left"></div><div class="canopy-right"></div><div class="canopy-center"></div><div class="cockpit-panel"><div class="panel-inner"><div class="panel-dial"><span>IAS</span><b id="cockpit-speed">240</b></div><div class="panel-dial"><span>ALT</span><b id="cockpit-alt">1200</b></div><div class="panel-dial radar"><span>RADAR</span><div class="radar-line"></div></div><div class="panel-dial"><span>ENG</span><b id="cockpit-eng">82%</b></div></div></div></div>
+    <div id="left-stack"><div id="throttle-wrap"><span class="ctl-label">THROTTLE</span><div id="throttle"><div id="throttle-fill"></div><div id="throttle-handle"><span>▲</span></div><div class="throttle-bottom">IDLE</div><div class="throttle-top">AB</div></div><b id="throttle-read">82%</b></div><div id="afterburner">AFTERBURNER</div></div>
+    <div id="right-stack"><div class="control-caption">WEAPONS</div><button id="gun" class="weapon" data-weapon="gun"><span class="weapon-icon">◎</span><span>GUN</span><small>∞</small></button><button id="rocket" class="weapon" data-weapon="rocket"><span class="weapon-icon">↗</span><span>ROCKET</span><small id="rocket-count">24</small></button><button id="missile" class="weapon" data-weapon="missile"><span class="weapon-icon">✧</span><span>MISSILE</span><small id="missile-count">12</small></button></div>
+    <div id="look-pad"><span class="ctl-label">LOOK / HOLD</span><div id="look-zone"><div class="look-ring"></div><div id="look-knob">●</div></div><span id="look-info">DRAG TO LOOK</span></div>
+    <div id="bottom-tools"><button id="camera-mode" class="glass">◉ <span id="mode-name">CHASE</span></button><div id="zoom-wrap"><span>CAMERA RANGE</span><input aria-label="Chase camera distance" id="camera-zoom" type="range" min="10" max="1600" value="30" step="1" /><b id="zoom-value">30 m</b></div><button id="sound" class="glass">♫ SOUND ON</button></div>
+    <div id="roll-note">TILT TO FLY · HOLD LOOK TO SCAN · TAP WEAPON TO FIRE</div>
+    <div id="toast"></div><div id="crash-message" class="hidden">AIRCRAFT DOWN</div>
+  </div>
+  <div id="start-screen" class="overlay"><div class="start-card"><div class="eyebrow">AN ORIGINAL ARCADE JET EXPERIENCE</div><h1>SKY<span>STRIKE</span></h1><p>Launch into a low-altitude combat zone. Hunt airborne and ground targets, dodge the terrain, and light the afterburner.</p><div class="mini-cards"><div><b>3 CAMERAS</b><span>HUD / COCKPIT / CHASE</span></div><div><b>FULL MOTION</b><span>PHONE TILT + LOOK PAD</span></div><div><b>3 WEAPONS</b><span>GUNS / ROCKETS / MISSILES</span></div></div><button id="install-app" class="glass" hidden>INSTALL APP</button><div id="pwa-status" class="pwa-status">CHECKING INSTALL SUPPORT…</div><button id="start" class="primary">START MISSION <span>→</span></button><div id="start-hint">Landscape recommended · Desktop: drag to steer · Keyboard: arrows / WASD, 1–3 weapons, V camera, space fire</div></div></div>
+  <div id="gameover" class="overlay hidden"><div class="start-card over-card"><div class="eyebrow" id="end-label">MISSION ENDED</div><h1 id="end-title">AIRCRAFT LOST</h1><p id="end-summary">Return to base and try another run.</p><button id="restart" class="primary">RESTART MISSION →</button></div></div>
+  <div id="paused" class="overlay hidden"><div class="start-card over-card"><div class="eyebrow">FLIGHT HOLD</div><h1>PAUSED</h1><button id="resume" class="primary">RESUME FLIGHT →</button></div></div>
+</div>
+<script type="module" src="/skystrike/src.js"></script>
+</body>
+</html>
