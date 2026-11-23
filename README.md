@@ -1,0 +1,1 @@
+# Game Hub Starter\n\nStarter game catalog with working Tic-Tac-Toe and Memory Match. Backgammon and Jetfighter are placeholders until their source code is added.\n\nRun: `npm install` then `npm run dev`. Production: `npm run build`; start: `npm start`.\n
