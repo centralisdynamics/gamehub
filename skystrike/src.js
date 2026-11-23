@@ -57,23 +57,89 @@ function box(g,m,w,h,d,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),
 function cone(g,m,r,h,x,y,z,segments=8){let o=new THREE.Mesh(new THREE.ConeGeometry(r,h,segments),m);o.position.set(x,y,z);g.add(o);return o}
 function cylinder(g,m,rt,rb,h,x,y,z,segments=9){let o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,segments),m);o.position.set(x,y,z);g.add(o);return o}
 function createJet(){
+ // Detailed original single-engine fighter inspired by the F-16 silhouette.
+ // Model forward is -Z; wingspan, intake and tail remain aligned to flight direction.
  const g=new THREE.Group();
- // Aircraft nose points toward local -Z.
- const fus=new THREE.Mesh(new THREE.CylinderGeometry(2.7,3.5,23,9),jetMat);fus.rotation.x=Math.PI/2;fus.position.z=-1.3;g.add(fus);
- const nose=cone(g,jetMat,2.7,12,0,0,-18,9);nose.rotation.x=-Math.PI/2;
- const cockpit= new THREE.Mesh(new THREE.SphereGeometry(2.85,12,8),canopyMat);cockpit.scale.set(.74,.48,1.65);cockpit.position.set(0,2.0,-8);g.add(cockpit);
- const spine=box(g,jetDark,2.4,1.0,11,0,2.2,1.8);
- const wingShape=new THREE.Shape();wingShape.moveTo(0,-3);wingShape.lineTo(18,8);wingShape.lineTo(17,11);wingShape.lineTo(4,8);wingShape.lineTo(0,6);wingShape.closePath();
- const wing=new THREE.Mesh(new THREE.ShapeGeometry(wingShape),jetMat);wing.rotation.x=-Math.PI/2;wing.position.y=-.45;g.add(wing);
- const wing2=wing.clone();wing2.scale.x=-1;g.add(wing2);
- const tailShape=new THREE.Shape();tailShape.moveTo(0,-3);tailShape.lineTo(8,5);tailShape.lineTo(7,7);tailShape.lineTo(0,5);tailShape.closePath();
- const stabilizer=new THREE.Mesh(new THREE.ShapeGeometry(tailShape),jetMat);stabilizer.rotation.x=-Math.PI/2;stabilizer.position.set(0,.1,8);g.add(stabilizer);const stab2=stabilizer.clone();stab2.scale.x=-1;g.add(stab2);
- const fin= new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(2.5,0),new THREE.Vector2(8,10),new THREE.Vector2(10,10),new THREE.Vector2(6,0)])),jetDark);fin.rotation.y=Math.PI/2;fin.position.set(0,1.7,0);g.add(fin);
- const exhaust=cylinder(g,jetDark,2.8,3.1,3,0,0,11,10);exhaust.rotation.x=Math.PI/2;
- const flame=new THREE.Mesh(new THREE.ConeGeometry(2.1,11,12,1,true),burnMat);flame.rotation.x=Math.PI/2;flame.position.z=17.2;g.add(flame);
- const redLight=new THREE.Mesh(new THREE.SphereGeometry(.55,8,8),new THREE.MeshBasicMaterial({color:'#ff344f'}));redLight.position.set(-14,.1,9);g.add(redLight);
- const greenLight=new THREE.Mesh(new THREE.SphereGeometry(.55,8,8),new THREE.MeshBasicMaterial({color:'#74ff85'}));greenLight.position.set(14,.1,9);g.add(greenLight);
- g.userData.flame=flame;return g;
+ const skin=mat('#aebcc4',.82,.31),light=mat('#d3dce0',.72,.34),
+       dark=mat('#334552',.64,.42),edge=mat('#667d8a',.8,.33),
+       panel=mat('#758c9a',.76,.43),glass=mat('#122e46',.58,.12),
+       black=mat('#101a25',.4,.38),metal=mat('#6d7d89',.9,.25);
+ const add=(geo,material,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
+ const beam=(w,h,d,x,y,z,m=skin)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z);
+ const tube=(r1,r2,len,x,y,z,m=skin,n=20)=>{
+   const o=add(new THREE.CylinderGeometry(r1,r2,len,n),m,x,y,z);o.rotation.x=Math.PI/2;return o;
+ };
+ const wedge=(coords,y,material)=>{
+   const sh=new THREE.Shape();sh.moveTo(coords[0][0],coords[0][1]);
+   for(let i=1;i<coords.length;i++)sh.lineTo(coords[i][0],coords[i][1]);
+   sh.closePath();const m=add(new THREE.ShapeGeometry(sh),material,0,y,0);
+   m.rotation.x=-Math.PI/2;m.material.side=THREE.DoubleSide;return m;
+ };
+ // Streamlined fuselage, pointed radome, dorsal spine and smooth aft engine.
+ tube(2.05,2.55,26,0,.05,-.6,skin,24);
+ const nose=add(new THREE.ConeGeometry(2.12,14,24),light,0,.12,-20.2);
+ nose.rotation.x=-Math.PI/2;
+ tube(2.6,2.55,7,0,-.15,13.5,skin,24);
+ tube(1.9,1.9,2.2,0,-.12,17.6,black,28);
+ tube(1.42,1.42,1.1,0,-.12,18.9,metal,28);
+ tube(1.06,1.06,.65,0,-.12,19.5,black,24);
+ beam(2.5,1.0,13,0,1.9,3,skin);
+ // Delta-trapezoidal wings with swept leading edges, wing root extensions.
+ wedge([[0,-10],[4,-8.5],[19,3],[19.5,5.1],[13,7.4],[3.8,8],[0,6.5]],-.2,skin);
+ wedge([[0,-10],[-4,-8.5],[-19,3],[-19.5,5.1],[-13,7.4],[-3.8,8],[0,6.5]],-.2,skin);
+ wedge([[0,-9],[3.8,-8],[14,3.5],[13,4.2],[3.5,2.8]],-.14,light);
+ wedge([[0,-9],[-3.8,-8],[-14,3.5],[-13,4.2],[-3.5,2.8]],-.14,light);
+ // Aileron panels and underwing pylons.
+ for(const side of [-1,1]){
+   wedge([[side*10,5.9],[side*18.8,4.6],[side*13.3,7.25],[side*10.1,7.4]],-.11,panel);
+   beam(.65,.35,3.8,side*11,-1.0,3.4,dark);
+   beam(.45,.3,2.5,side*16,-.8,4.2,edge);
+   // Two aft horizontal stabilizers.
+   wedge([[side*1.5,9],[side*9.3,12.3],[side*9.8,14.2],[side*2.2,15.1]],.3,skin);
+   wedge([[side*4.8,13.5],[side*9.4,13.5],[side*2.8,15]],.34,panel);
+   const lightTip=add(new THREE.SphereGeometry(.38,10,8),
+     new THREE.MeshBasicMaterial({color:side<0?'#f84c5e':'#79ff8e'}),side*19.1,-.02,4.4);
+ }
+ // Air intake under the canopy with dark recessed mouth.
+ beam(4.6,1.55,6.2,0,-2.0,-7.4,dark);
+ beam(3.7,.65,1.0,0,-2.1,-10.7,black);
+ beam(3.4,.25,5.2,0,-2.8,-6.8,metal);
+ // Single large bubble canopy, framed cockpit and pilot silhouette.
+ const canopy=add(new THREE.SphereGeometry(1,28,18),glass,0,2.25,-8.4);
+ canopy.scale.set(2.0,1.15,5.5);
+ const rim=add(new THREE.TorusGeometry(1.95,.12,8,32,Math.PI),edge,0,2.15,-7.3);
+ rim.rotation.x=Math.PI/2;
+ beam(.16,.2,3.6,0,3.25,-6.1,dark);
+ const seat=beam(1.2,.6,1.4,0,1.8,-6.5,black);
+ // Tall single swept vertical stabilizer, both visible sides.
+ const finShape=new THREE.Shape();
+ finShape.moveTo(0,0);finShape.lineTo(3.5,0);
+ finShape.lineTo(7.9,8.5);finShape.lineTo(9.8,8.5);
+ finShape.lineTo(8.5,0);finShape.closePath();
+ const fin=add(new THREE.ShapeGeometry(finShape),skin,0,1.65,7.6);
+ fin.rotation.y=Math.PI/2;
+ const finEdge=beam(.25,.35,4,0,8.0,15.2,dark);
+ // Engine nozzle petals and luminous afterburner.
+ for(let i=0;i<16;i++){
+   const theta=i*TAU/16;
+   const petal=beam(.58,.19,2.7,Math.cos(theta)*1.72-.02,
+     Math.sin(theta)*1.72-.12,18.3,metal);
+   petal.rotation.z=theta;
+ }
+ const flame=add(new THREE.ConeGeometry(1.65,12,20,1,true),burnMat,0,-.12,24.2);
+ flame.rotation.x=Math.PI/2;
+ const core=add(new THREE.ConeGeometry(.9,9,18,1,true),
+   new THREE.MeshBasicMaterial({color:'#d6f7ff',transparent:true,opacity:.75,depthWrite:false}),
+   0,-.12,23);
+ core.rotation.x=Math.PI/2;
+ // Subtle panel and navigation details.
+ for(const side of [-1,1]){
+   beam(.12,.12,6,side*3.2,.45,2.0,edge);
+   beam(.15,.1,4.8,side*1.2,1.3,-13,panel);
+ }
+ g.userData.flame=flame;
+ g.userData.flameCore=core;
+ return g;
 }
 const playerMesh=createJet();scene.add(playerMesh);
 // Spawn objects in a nearby zone so the first seconds are engaging.
@@ -138,19 +204,48 @@ function spawnProjectile(type){let dir=flightForward(),origin=state.flightPos.cl
 }
 function fire(type){if(!state.running||state.paused||state.over)return;
  if(type==='gun'&&state.gunCooldown<=0){spawnProjectile('gun');state.gunCooldown=.115}
- if(type==='rocket'&&state.rocketCooldown<=0&&state.rockets>0){spawnProjectile('rocket');state.rockets--;state.rocketCooldown=.45}
- if(type==='missile'&&state.missileCooldown<=0&&state.missiles>0){spawnProjectile('missile');state.missiles--;state.missileCooldown=.85}
+ if(type==='rocket'&&state.rocketCooldown<=0&&true){spawnProjectile('rocket');state.rocketCooldown=.45}
+ if(type==='missile'&&state.missileCooldown<=0&&true){spawnProjectile('missile');state.missileCooldown=.85}
 }
 function nearestLock(){const forward=flightForward(),p=state.flightPos;let target=null,best=Infinity;
  for(const e of enemies){if(!e.alive)continue;let v=e.mesh.position.clone().sub(p),distance=v.length();let angle=forward.angleTo(v);if(angle<.24&&distance<4400){let score=distance*.3+angle*2600;if(score<best){target=e;best=score}}}
  return target;
 }
+// Aircraft move along their own nose direction.  Their turns are limited by
+// speed and bank angle rather than teleporting around an orbit.
 function updateEnemies(dt){for(const e of enemies){if(!e.alive)continue;
  if(e.type==='fighter'||e.type==='cessna'){
-  e.phase+=dt*(e.type==='fighter'?.27:.18);
-  const x=e.base.x+Math.cos(e.phase)*e.radius,z=e.base.z+Math.sin(e.phase)*e.radius;
-  e.mesh.position.set(x,e.base.y+Math.sin(e.phase*2)*35,z);
-  e.mesh.rotation.y=-e.phase-Math.PI/2;e.mesh.rotation.z=Math.sin(e.phase)*.14;
+  if(!e.flight){
+   // Local forward for the enemy models is -Z.
+   const heading=e.angle;
+   e.flight={heading,bank:0,pitch:0,turnSign:Math.random()<.5?-1:1,
+     turnTimer:3+Math.random()*5,speed:e.type==='fighter'?230:125,
+     home:e.base.clone(),targetAlt:e.base.y};
+   e.mesh.rotation.set(0,heading,0);
+  }
+  const f=e.flight;
+  f.turnTimer-=dt;
+  if(f.turnTimer<=0){f.turnTimer=3+Math.random()*5;f.turnSign*=-1;
+    f.targetAlt=Math.max(160,Math.min(1300,f.targetAlt+(Math.random()-.5)*180));}
+  // Gently steer back toward the operating area if too far from home.
+  const dx=f.home.x-e.mesh.position.x,dz=f.home.z-e.mesh.position.z;
+  const distance=Math.hypot(dx,dz);
+  let desiredHeading=f.heading+f.turnSign*.22;
+  if(distance>850)desiredHeading=Math.atan2(-dx,-dz);
+  const angleDelta=Math.atan2(Math.sin(desiredHeading-f.heading),Math.cos(desiredHeading-f.heading));
+  const maxTurn=(e.type==='fighter'?.42:.25)*dt;
+  const turn=Math.max(-maxTurn,Math.min(maxTurn,angleDelta));
+  f.heading+=turn;
+  const desiredBank=Math.max(-.52,Math.min(.52,-turn/Math.max(dt,.001)*1.2));
+  f.bank+=(desiredBank-f.bank)*Math.min(1,dt*2.3);
+  const targetPitch=Math.max(-.14,Math.min(.14,(f.targetAlt-e.mesh.position.y)/600));
+  f.pitch+=(targetPitch-f.pitch)*Math.min(1,dt*.8);
+  // -Z is the model's nose direction: heading=0 -> negative world Z.
+  const horizontalSpeed=f.speed*Math.cos(f.pitch);
+  e.mesh.position.x-=Math.sin(f.heading)*horizontalSpeed*dt;
+  e.mesh.position.z-=Math.cos(f.heading)*horizontalSpeed*dt;
+  e.mesh.position.y+=Math.sin(f.pitch)*f.speed*dt;
+  e.mesh.rotation.set(f.pitch,f.heading,f.bank,'YXZ');
  }else if(e.type==='boat'||e.type==='tanker'){e.phase+=dt*.045;e.mesh.position.x=e.base.x+Math.sin(e.phase)*95;e.mesh.position.z=e.base.z+Math.cos(e.phase)*65;e.mesh.rotation.y=Math.sin(e.phase)*.14}
  else if(e.type==='truck'){e.phase+=dt*.13;e.mesh.position.x=e.base.x+Math.sin(e.phase)*100;e.mesh.rotation.y=.35*Math.sin(e.phase)}
 }}
@@ -215,7 +310,7 @@ function updateFlight(dt){const input=state.lookActive?{horizontal:0,vertical:0}
  state.flightPos.addScaledVector(flightForward(),state.speed*dt);
  playerMesh.position.copy(state.flightPos);
  playerMesh.quaternion.copy(flightQuaternion());
- playerMesh.userData.flame.visible=state.cameraMode===2&&state.throttle>.79;playerMesh.userData.flame.scale.set(1,1,.55+Math.random()*.7+(state.throttle>.94?.45:0));
+ playerMesh.userData.flame.visible=state.cameraMode===2&&state.throttle>.79;playerMesh.userData.flame.scale.set(1,1,.55+Math.random()*.7+(state.throttle>.94?.45:0));playerMesh.userData.flameCore.visible=playerMesh.userData.flame.visible;playerMesh.userData.flameCore.scale.set(1,1,.7+state.throttle*.6);
  if(state.cameraMode===2&&state.throttle>.8&&Math.random()<dt*24){const pos=playerMesh.localToWorld(V3(0,0,14));const m=new THREE.Mesh(smokeGeometry,new THREE.MeshBasicMaterial({color:Math.random()>.5?'#ff8d38':'#8df0ff',transparent:true,opacity:.55,depthWrite:false}));m.position.copy(pos);m.scale.setScalar(1.9);effects.add(m);particles.push({mesh:m,velocity:V3(0,0,2),life:.24,maximum:.24,drag:1})}
  const ground=Math.max(-9,terrainHeight(state.flightPos.x,state.flightPos.z));
  if(state.flightPos.y<ground+6){beginCrash()}
@@ -246,7 +341,7 @@ function refreshHUD(dt){
  $('cockpit-speed').textContent=kts;$('cockpit-alt').textContent=feet;$('cockpit-eng').textContent=`${Math.round(state.throttle*100)}%`;
  $('throttle-read').textContent=`${Math.round(state.throttle*100)}%`;$('throttle-fill').style.height=`${state.throttle*100}%`;$('throttle-handle').style.bottom=`calc(${state.throttle*100}% - 13px)`;
  $('afterburner').classList.toggle('lit',state.throttle>=.8);
- $('rocket-count').textContent=state.rockets;$('missile-count').textContent=state.missiles;
+ $('rocket-count').textContent='∞';$('missile-count').textContent='∞';
  $('horizon').style.transform=`translate(-50%,-50%) rotate(${state.roll*180/Math.PI}deg) translateY(${state.pitch*105}px)`;
  $('reticle').style.opacity=state.lookActive?.55:1;
  $('rocket').classList.toggle('firing',false);$('missile').classList.toggle('firing',false);
@@ -298,7 +393,7 @@ async function checkInstall(){
  const report=[];
  if(!window.isSecureContext)report.push('HTTPS REQUIRED');
  try{
-  const m=await fetch('/skystrike/manifest.webmanifest',{cache:'no-store'});
+  const m=await fetch('/manifest.webmanifest',{cache:'no-store'});
   if(!m.ok)report.push('MANIFEST MISSING');
   else {
    const j=await m.json();
@@ -310,7 +405,7 @@ async function checkInstall(){
  else {try{await navigator.serviceWorker.ready}catch{report.push('SERVICE WORKER NOT READY')}}
  $('pwa-status').textContent=report.length?report.join(' · '):'PWA FILES PRESENT · CHROME INSTALL CHECK PENDING';
 }
-// Service worker disabled inside Game Hub to avoid affecting other games.
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(()=>checkInstall()).catch(err=>{$('pwa-status').textContent='SERVICE WORKER FAILED';console.warn(err)}));
 window.addEventListener('load',checkInstall);
 $('start').addEventListener('click',()=>{enableMotionAutomatically();reset()});
 $('restart').addEventListener('click',()=>{enableMotionAutomatically();reset()});
