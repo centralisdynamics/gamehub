@@ -1,3 +1,10 @@
-import { app } from './features/bommer-online/server.mjs';
+import { build } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { dirname } from 'node:path';
+const root = dirname(fileURLToPath(import.meta.url));
+process.chdir(root);
+console.log('Building Game Hub frontend before starting Express...');
+await build({root});
+const { app } = await import('./features/bommer-online/server.mjs');
 const port = Number(process.env.PORT) || 3000;
-app.listen(port, '0.0.0.0', () => console.log(`Game Hub listening on ${port}`));
+app.listen(port, '0.0.0.0', () => console.log('Game Hub listening on '+port));
