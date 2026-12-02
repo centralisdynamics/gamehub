@@ -1,7 +1,6 @@
-import http from 'node:http';
+import express from 'express';
 import {randomBytes,randomInt,timingSafeEqual} from 'node:crypto';
-import {readFile,stat} from 'node:fs/promises';
-import {resolve,extname,sep} from 'node:path';
+import {resolve} from 'node:path';
 const root=resolve('dist'),rooms=new Map(),ttl=12*60*60*1000;
 const sign=p=>p===0?1:-1;
 const initial=()=>{let b=Array(24).fill(0);b[23]=2;b[12]=5;b[7]=3;b[5]=5;b[0]=-2;b[11]=-5;b[16]=-3;b[18]=-5;return b};
@@ -27,13 +26,21 @@ if(a.kind==='move'){if(s.phase!=='move')fail('Cannot move');const m=legal(s).fin
 if(a.kind==='undo'){if(s.phase!=='move'||!s.history.length)fail('Nothing to undo');Object.assign(s,s.history.pop());return}
 if(a.kind==='end'){if(s.phase!=='move'||(s.off[p]!==15&&legal(s).length))fail('Moves remain');if(s.off[p]===15){s.points=score(s);s.scores[p]+=s.points;s.winner=p;s.phase='done'}else{s.turn=1-p;s.dice=[];s.remaining=[];s.history=[];s.phase='roll'}return}
 fail('Unknown action')}
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.wasm':'application/wasm','.jpeg':'image/jpeg','.ico':'image/x-icon','.ogg':'audio/ogg','.wav':'audio/wav','.mp4':'video/mp4','.glb':'model/gltf-binary','.gltf':'model/gltf+json','.woff2':'font/woff2'};
-function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data))}
-async function body(req){let s='';for await(const c of req){s+=c;if(s.length>4096)fail('Request too large',413)}try{return JSON.parse(s)}catch{fail('Invalid JSON')}}
-const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://localhost');if(u.pathname.startsWith('/api/bommer/')){if(req.method!=='POST')fail('POST required',405);const a=await body(req);if(!a||typeof a!=='object'||Array.isArray(a))fail('Invalid request');const op=u.pathname.split('/').pop();if(op==='create'){if(rooms.size>=1000)fail('Room capacity reached',503);let code;do{code=randomBytes(4).toString('hex').toUpperCase()}while(rooms.has(code));const r={code,tokens:[token(),null],state:fresh(a.mode==='bommer'?'bommer':'classic'),rev:0,updated:Date.now(),rematch:new Set()};rooms.set(code,r);return json(res,200,{...view(r,0),token:r.tokens[0]})}
+const app=express();
+app.disable('x-powered-by');
+app.get('/api/bommer/health',(_req,res)=>res.json({ok:true,service:'bommer-online'}));
+app.use('/api/bommer',express.json({limit:'4kb'}));
+app.post('/api/bommer/:op',(req,res,next)=>{try{
+const a=req.body,op=req.params.op;if(!a||typeof a!=='object'||Array.isArray(a))fail('Invalid request');
+res.set('Cache-Control','no-store');
+if(op==='create'){if(rooms.size>=1000)fail('Room capacity reached',503);let code;do{code=randomBytes(4).toString('hex').toUpperCase()}while(rooms.has(code));const r={code,tokens:[token(),null],state:fresh(a.mode==='bommer'?'bommer':'classic'),rev:0,updated:Date.now(),rematch:new Set()};rooms.set(code,r);return res.json({...view(r,0),token:r.tokens[0]})}
 const r=rooms.get(String(a.room||'').toUpperCase());if(!r)fail('Room not found or expired',404);
-if(op==='join'){if(r.tokens[1])fail('Room is full',409);r.tokens[1]=token();r.rev++;touch(r);return json(res,200,{...view(r,1),token:r.tokens[1]})}
-const p=auth(r,a.token);touch(r);if(op==='state')return json(res,200,view(r,p));if(op==='action'){if(a.revision!==r.rev)fail('State changed; please retry',409);action(r,p,a.action||{});r.rev++;return json(res,200,view(r,p))}fail('Not found',404)}
-if(req.method!=='GET'&&req.method!=='HEAD')fail('Method not allowed',405);let file=resolve(root,'.'+decodeURIComponent(u.pathname));if(file!==root&&!file.startsWith(root+sep))fail('Not found',404);try{if((await stat(file)).isDirectory())file=resolve(file,'index.html')}catch{fail('Not found',404)}let data;try{data=await readFile(file)}catch{fail('Not found',404)}res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'});res.end(req.method==='HEAD'?undefined:data)}catch(e){json(res,e.status||500,{error:e.status?e.message:'Server error'})}});
+if(op==='join'){if(r.tokens[1])fail('Room is full',409);r.tokens[1]=token();r.rev++;touch(r);return res.json({...view(r,1),token:r.tokens[1]})}
+const p=auth(r,a.token);touch(r);if(op==='state')return res.json(view(r,p));if(op==='action'){if(a.revision!==r.rev)fail('State changed; please retry',409);action(r,p,a.action||{});r.rev++;return res.json(view(r,p))}fail('Not found',404);
+}catch(e){next(e)}});
+app.use('/api/bommer',(_req,res)=>res.status(404).json({error:'Not found'}));
+app.use(express.static(root));
+app.use((_req,res)=>res.status(404).send('Not found'));
+app.use((e,_req,res,_next)=>{const status=e.status||500;res.status(status).json({error:status<500?e.message:'Server error'})});
 setInterval(()=>{for(const [k,r] of rooms)if(Date.now()-r.updated>ttl)rooms.delete(k)},60000).unref();
-server.listen(Number(process.env.PORT)||3000,'0.0.0.0');
+export {app};
